@@ -9,8 +9,7 @@ use std::{fs, io};
 use anyhow::{Context, Result};
 use clap::{Args as ClapArgs, Command as ClapCommand, CommandFactory, Parser, Subcommand};
 use clap_complete::{Generator, Shell, generate};
-use rand::Rng;
-use rand::SeedableRng;
+use rand::RngExt;
 use rand::rngs::SmallRng;
 use rayon::prelude::*;
 use sdl2::event::Event;
@@ -600,7 +599,7 @@ fn run_batch<G: Genome>(
     reheated: bool,
     tx: &mpsc::Sender<DisplayUpdate>,
 ) -> BatchResult<G> {
-    let mut rng = SmallRng::from_os_rng();
+    let mut rng: SmallRng = rand::make_rng();
     let mut fb = vec![0.0f32; (config.width * config.height * 3) as usize];
 
     let mut state = start_state.clone();
@@ -731,7 +730,7 @@ fn run_process_shape(
     let height = config.height;
 
     let init_genome = if args.restart || saved_genome.shapes.is_empty() {
-        let mut rng = SmallRng::from_os_rng();
+        let mut rng: SmallRng = rand::make_rng();
         let margin = config.initial_blur_radius.map_or(0, |r| r.ceil() as i16);
         let mutation_config = MutationConfig {
             width,
@@ -905,7 +904,7 @@ where
 
     let print_data_url = args.data_url || args.headless;
     let top_k_n = args.top_k.max(1);
-    let mut rng = SmallRng::from_os_rng();
+    let mut rng: SmallRng = rand::make_rng();
 
     loop {
         let round_state = state.clone();
