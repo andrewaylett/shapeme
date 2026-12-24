@@ -942,13 +942,13 @@ where
                 if update.diff < round_display_diff {
                     round_display_diff = update.diff;
                     last_display_buf.clone_from(&update.rendered_fb);
-                    if let Some(ctx) = &mut sdl_ctx {
-                        if !show_original {
-                            let display_rgb = oklab::image_oklab_to_srgb(&update.rendered_fb);
-                            let _ = ctx.texture.update(None, &display_rgb, (width * 3) as usize);
-                            let _ = ctx.canvas.copy(&ctx.texture, None, None);
-                            ctx.canvas.present();
-                        }
+                    if let Some(ctx) = &mut sdl_ctx
+                        && !show_original
+                    {
+                        let display_rgb = oklab::image_oklab_to_srgb(&update.rendered_fb);
+                        let _ = ctx.texture.update(None, &display_rgb, (width * 3) as usize);
+                        let _ = ctx.canvas.copy(&ctx.texture, None, None);
+                        ctx.canvas.present();
                     }
                     tracing::info!(
                         diff_pct = round_display_diff,
@@ -997,14 +997,13 @@ where
                     if update.diff < round_display_diff {
                         round_display_diff = update.diff;
                         last_display_buf.clone_from(&update.rendered_fb);
-                        if let Some(ctx) = &mut sdl_ctx {
-                            if !show_original {
-                                let display_rgb = oklab::image_oklab_to_srgb(&update.rendered_fb);
-                                let _ =
-                                    ctx.texture.update(None, &display_rgb, (width * 3) as usize);
-                                let _ = ctx.canvas.copy(&ctx.texture, None, None);
-                                ctx.canvas.present();
-                            }
+                        if let Some(ctx) = &mut sdl_ctx
+                            && !show_original
+                        {
+                            let display_rgb = oklab::image_oklab_to_srgb(&update.rendered_fb);
+                            let _ = ctx.texture.update(None, &display_rgb, (width * 3) as usize);
+                            let _ = ctx.canvas.copy(&ctx.texture, None, None);
+                            ctx.canvas.present();
                         }
                     }
                 }
@@ -1096,7 +1095,7 @@ where
                     batch_diff = batch_winner.state.absbestdiff,
                     "recombination offspring wins round"
                 );
-                let mut offspring_state = batch_winner.state.clone();
+                let mut offspring_state = batch_winner.state;
                 offspring_state.absbestdiff = offspring_diff;
                 offspring_state.blur_radius = offspring.blur_radius();
                 (offspring, offspring_state)
@@ -1127,13 +1126,13 @@ where
         let display = blurred.as_deref().unwrap_or(&fb);
         last_display_buf.clear();
         last_display_buf.extend_from_slice(display);
-        if let Some(ctx) = &mut sdl_ctx {
-            if !show_original {
-                let display_rgb = oklab::image_oklab_to_srgb(display);
-                let _ = ctx.texture.update(None, &display_rgb, (width * 3) as usize);
-                let _ = ctx.canvas.copy(&ctx.texture, None, None);
-                ctx.canvas.present();
-            }
+        if let Some(ctx) = &mut sdl_ctx
+            && !show_original
+        {
+            let display_rgb = oklab::image_oklab_to_srgb(display);
+            let _ = ctx.texture.update(None, &display_rgb, (width * 3) as usize);
+            let _ = ctx.canvas.copy(&ctx.texture, None, None);
+            ctx.canvas.present();
         }
 
         if args.headless {

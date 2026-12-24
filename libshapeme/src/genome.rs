@@ -147,19 +147,16 @@ impl ShapeGenome {
 
             // At the crossover boundary, try angle-based polygon crossover.
             // child[k-1] came from parent A; child[k] came from parent B.
-            if rng.random_bool(0.5) {
-                if let (ShapeGene::Polygon(pa), ShapeGene::Polygon(pb)) =
+            if rng.random_bool(0.5)
+                && let (ShapeGene::Polygon(pa), ShapeGene::Polygon(pb)) =
                     (&a_sorted[k - 1], &b_sorted[k])
-                {
-                    if let Some(mut hybrid) =
-                        pa.angle_crossover(pb, rng, config.width, config.height, config.margin)
-                    {
-                        let za = a_sorted[k - 1].z_order();
-                        let zb = b_sorted[k].z_order();
-                        hybrid.z_order = u32::midpoint(u32::from(za), u32::from(zb)) as u16;
-                        child[k - 1] = ShapeGene::Polygon(hybrid);
-                    }
-                }
+                && let Some(mut hybrid) =
+                    pa.angle_crossover(pb, rng, config.width, config.height, config.margin)
+            {
+                let za = a_sorted[k - 1].z_order();
+                let zb = b_sorted[k].z_order();
+                hybrid.z_order = u32::midpoint(u32::from(za), u32::from(zb)) as u16;
+                child[k - 1] = ShapeGene::Polygon(hybrid);
             }
 
             if child.is_empty() {
@@ -194,7 +191,7 @@ impl ShapeGenome {
 impl Genome for ShapeGenome {
     fn render_to_fb(&self, fb: &mut [f32], width: u32, height: u32) {
         let bg = self.background_oklab();
-        for pixel in fb.chunks_exact_mut(3) {
+        for pixel in fb.as_chunks_mut::<3>().0 {
             pixel.copy_from_slice(&bg);
         }
         draw_genes(fb, width, height, &self.shapes);
@@ -328,34 +325,33 @@ impl Genome for ShapeGenome {
                 .collect();
             if !poly_indices.is_empty() {
                 let idx = poly_indices[rng.random_range(0..poly_indices.len())];
-                if let ShapeGene::Polygon(p) = &shapes[idx] {
-                    if let Some((g_a, g_b)) =
+                if let ShapeGene::Polygon(p) = &shapes[idx]
+                    && let Some((g_a, g_b)) =
                         p.split(rng, config.width, config.height, config.margin)
+                {
+                    let rest_cost: usize = shapes
+                        .iter()
+                        .enumerate()
+                        .filter(|(i, _)| *i != idx)
+                        .map(|(_, g)| g.cost())
+                        .sum();
+                    let gene_a = ShapeGene::Polygon(g_a);
+                    let gene_b = ShapeGene::Polygon(g_b);
+                    let cost_ab = gene_a.cost() + gene_b.cost();
+                    if rest_cost + cost_ab <= state.max_cost
+                        && rest_cost + cost_ab <= state.max_cost_incremental
                     {
-                        let rest_cost: usize = shapes
-                            .iter()
-                            .enumerate()
-                            .filter(|(i, _)| *i != idx)
-                            .map(|(_, g)| g.cost())
-                            .sum();
-                        let gene_a = ShapeGene::Polygon(g_a);
-                        let gene_b = ShapeGene::Polygon(g_b);
-                        let cost_ab = gene_a.cost() + gene_b.cost();
-                        if rest_cost + cost_ab <= state.max_cost
-                            && rest_cost + cost_ab <= state.max_cost_incremental
-                        {
-                            shapes[idx] = gene_a;
-                            shapes.push(gene_b);
-                            tracing::trace!(
-                                mutation = "split-polygon",
-                                "split polygon into two colour-diverged halves"
-                            );
-                            return Self {
-                                shapes,
-                                blur,
-                                background,
-                            };
-                        }
+                        shapes[idx] = gene_a;
+                        shapes.push(gene_b);
+                        tracing::trace!(
+                            mutation = "split-polygon",
+                            "split polygon into two colour-diverged halves"
+                        );
+                        return Self {
+                            shapes,
+                            blur,
+                            background,
+                        };
                     }
                 }
             }

@@ -1,5 +1,6 @@
-# CMake 4.x removed compatibility with cmake_minimum_required < 3.5.
-# The SDL2 source bundled by sdl2-sys predates this change, so we pass
-# the minimum policy version to cmake to allow the build to proceed.
 [env]
+# The SDL2 bundled with sdl2-sys declares its own `bool`, which C23 (the
+# default since GCC 15) rejects.
+CFLAGS = "-std=gnu17"
+# Its CMakeLists asks for a CMake older than CMake 4 still accepts.
 CMAKE_POLICY_VERSION_MINIMUM = "3.5"
