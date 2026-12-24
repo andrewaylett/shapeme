@@ -456,10 +456,10 @@ impl Gene for PolygonGene {
                     let edge = rng.random_range(0..n);
                     let (x1, y1) = g.vertices[edge];
                     let (x2, y2) = g.vertices[(edge + 1) % n];
-                    let mx = ((x1 as i32 + x2 as i32) / 2 + rand_between(rng, -20, 20))
+                    let mx = (i32::midpoint(x1 as i32, x2 as i32) + rand_between(rng, -20, 20))
                         .clamp(i16::MIN as i32, i16::MAX as i32)
                         as i16;
-                    let my = ((y1 as i32 + y2 as i32) / 2 + rand_between(rng, -20, 20))
+                    let my = (i32::midpoint(y1 as i32, y2 as i32) + rand_between(rng, -20, 20))
                         .clamp(i16::MIN as i32, i16::MAX as i32)
                         as i16;
                     g.vertices.insert(edge + 1, (mx, my));
