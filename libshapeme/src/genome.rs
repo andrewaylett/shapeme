@@ -10,7 +10,7 @@
 //! independent of representation details.  The `fitness` method accepts a caller-owned
 //! scratch buffer so the hot path never allocates per-generation.
 
-use rand::Rng;
+use rand::RngExt;
 use serde::{Deserialize, Serialize};
 
 use crate::annealing::AnnealingState;
@@ -41,11 +41,16 @@ pub trait Genome: Clone + Send + Sync {
 
     /// Return a mutated copy of this genome.
     #[must_use]
-    fn mutate(&self, rng: &mut impl Rng, state: &AnnealingState, config: &MutationConfig) -> Self;
+    fn mutate(
+        &self,
+        rng: &mut impl RngExt,
+        state: &AnnealingState,
+        config: &MutationConfig,
+    ) -> Self;
 
     /// Produce an offspring genome from `self` and `other`.
     #[must_use]
-    fn recombine(&self, other: &Self, rng: &mut impl Rng) -> Self;
+    fn recombine(&self, other: &Self, rng: &mut impl RngExt) -> Self;
 
     /// Render the unblurred genome into `fb` (`OKlab`, 3 floats/pixel).
     ///
@@ -125,7 +130,7 @@ impl ShapeGenome {
     pub fn recombine_configured(
         &self,
         other: &Self,
-        rng: &mut impl Rng,
+        rng: &mut impl RngExt,
         config: &MutationConfig,
     ) -> Self {
         let mut a_sorted = self.shapes.clone();
@@ -278,7 +283,12 @@ impl Genome for ShapeGenome {
         clippy::too_many_lines,
         reason = "mutation branches mirror the original mutate_shapes logic; factoring them out adds noise"
     )]
-    fn mutate(&self, rng: &mut impl Rng, state: &AnnealingState, config: &MutationConfig) -> Self {
+    fn mutate(
+        &self,
+        rng: &mut impl RngExt,
+        state: &AnnealingState,
+        config: &MutationConfig,
+    ) -> Self {
         const MUTATION_ATTEMPTS: usize = 10;
 
         let mut shapes = self.shapes.clone();
@@ -410,7 +420,7 @@ impl Genome for ShapeGenome {
         }
     }
 
-    fn recombine(&self, other: &Self, rng: &mut impl Rng) -> Self {
+    fn recombine(&self, other: &Self, rng: &mut impl RngExt) -> Self {
         // Single-point crossover in z-order space.
         let mut a_sorted = self.shapes.clone();
         let mut b_sorted = other.shapes.clone();

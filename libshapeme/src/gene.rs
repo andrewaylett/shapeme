@@ -14,7 +14,7 @@
 //! lengths. By tagging each gene with a `z_order` key we can sort consistently after
 //! crossover, and swap/nudge z-values as a distinct mutation step.
 
-use rand::Rng;
+use rand::RngExt;
 use serde::{Deserialize, Serialize};
 
 use crate::shapes::{
@@ -67,10 +67,10 @@ pub struct MutationConfig {
 pub trait Gene: Clone + Send + Sync + Serialize + for<'de> Deserialize<'de> {
     /// Return a mutated copy of `self`.  Never mutates in place; the caller decides acceptance.
     #[must_use]
-    fn mutate(&self, rng: &mut impl Rng, config: &MutationConfig) -> Self;
+    fn mutate(&self, rng: &mut impl RngExt, config: &MutationConfig) -> Self;
     /// Produce an offspring by combining genetic material from `self` and `other`.
     #[must_use]
-    fn recombine(&self, other: &Self, rng: &mut impl Rng) -> Self;
+    fn recombine(&self, other: &Self, rng: &mut impl RngExt) -> Self;
 }
 
 /// Filled triangle with vertices sorted by y-coordinate for the rasteriser.
@@ -130,7 +130,7 @@ impl TriangleGene {
 }
 
 impl Gene for TriangleGene {
-    fn mutate(&self, rng: &mut impl Rng, config: &MutationConfig) -> Self {
+    fn mutate(&self, rng: &mut impl RngExt, config: &MutationConfig) -> Self {
         let mut g = self.clone();
         match rng.random_range(0..6u32) {
             0 => {
@@ -174,7 +174,7 @@ impl Gene for TriangleGene {
         g
     }
 
-    fn recombine(&self, other: &Self, rng: &mut impl Rng) -> Self {
+    fn recombine(&self, other: &Self, rng: &mut impl RngExt) -> Self {
         if rng.random_bool(0.5) {
             self.clone()
         } else {
@@ -213,7 +213,7 @@ impl CircleGene {
 }
 
 impl Gene for CircleGene {
-    fn mutate(&self, rng: &mut impl Rng, config: &MutationConfig) -> Self {
+    fn mutate(&self, rng: &mut impl RngExt, config: &MutationConfig) -> Self {
         let mut g = self.clone();
         match rng.random_range(0..6u32) {
             0 => {
@@ -248,7 +248,7 @@ impl Gene for CircleGene {
         g
     }
 
-    fn recombine(&self, other: &Self, rng: &mut impl Rng) -> Self {
+    fn recombine(&self, other: &Self, rng: &mut impl RngExt) -> Self {
         if rng.random_bool(0.5) {
             self.clone()
         } else {
@@ -301,7 +301,7 @@ impl PolygonGene {
     /// is kept identical. Returns `None` when fewer than 4 vertices.
     pub fn split(
         &self,
-        rng: &mut impl Rng,
+        rng: &mut impl RngExt,
         width: u32,
         height: u32,
         margin: i16,
@@ -345,7 +345,7 @@ impl PolygonGene {
     pub fn angle_crossover(
         &self,
         other: &Self,
-        rng: &mut impl Rng,
+        rng: &mut impl RngExt,
         width: u32,
         height: u32,
         margin: i16,
@@ -408,7 +408,7 @@ impl PolygonGene {
 }
 
 impl Gene for PolygonGene {
-    fn mutate(&self, rng: &mut impl Rng, config: &MutationConfig) -> Self {
+    fn mutate(&self, rng: &mut impl RngExt, config: &MutationConfig) -> Self {
         let mut g = self.clone();
         match rng.random_range(0..32u32) {
             0..4 => {
@@ -488,7 +488,7 @@ impl Gene for PolygonGene {
         g
     }
 
-    fn recombine(&self, other: &Self, rng: &mut impl Rng) -> Self {
+    fn recombine(&self, other: &Self, rng: &mut impl RngExt) -> Self {
         if rng.random_bool(0.5) {
             self.clone()
         } else {
@@ -545,7 +545,7 @@ impl ShapeGene {
     }
 
     /// Create a `ShapeGene` with a random shape and a fully random z-order.
-    pub(crate) fn random(rng: &mut impl Rng, config: &MutationConfig) -> Self {
+    pub(crate) fn random(rng: &mut impl RngExt, config: &MutationConfig) -> Self {
         let z_order = rng.random::<u16>();
         match rng.random_range(0..5u32) {
             0 => Self::random_full(rng, config, z_order),
@@ -557,7 +557,7 @@ impl ShapeGene {
     }
 
     /// Create a random gene anywhere in the image bounds.
-    pub fn random_full(rng: &mut impl Rng, config: &MutationConfig, z_order: u16) -> Self {
+    pub fn random_full(rng: &mut impl RngExt, config: &MutationConfig, z_order: u16) -> Self {
         let (oklab, alpha) = random_oklab_color(rng);
         let width = config.width;
         let height = config.height;
@@ -617,7 +617,12 @@ impl ShapeGene {
         }
     }
 
-    fn random_small(rng: &mut impl Rng, config: &MutationConfig, delta: i32, z_order: u16) -> Self {
+    fn random_small(
+        rng: &mut impl RngExt,
+        config: &MutationConfig,
+        delta: i32,
+        z_order: u16,
+    ) -> Self {
         let (oklab, alpha) = random_oklab_color(rng);
         let width = config.width;
         let height = config.height;
@@ -681,7 +686,7 @@ impl ShapeGene {
 }
 
 impl Gene for ShapeGene {
-    fn mutate(&self, rng: &mut impl Rng, config: &MutationConfig) -> Self {
+    fn mutate(&self, rng: &mut impl RngExt, config: &MutationConfig) -> Self {
         // ~10% chance: nudge z_order rather than mutating the shape geometry/colour
         if rng.random_range(0..10u32) == 0 {
             let delta = rng.random_range(0..=Z_ORDER_NUDGE);
@@ -701,7 +706,7 @@ impl Gene for ShapeGene {
         }
     }
 
-    fn recombine(&self, other: &Self, rng: &mut impl Rng) -> Self {
+    fn recombine(&self, other: &Self, rng: &mut impl RngExt) -> Self {
         // Blending across shape variants is ill-defined; pick one parent's gene wholesale.
         // z_order midpoint preserves approximate layering from both parents.
         let z_mid = u32::midpoint(u32::from(self.z_order()), u32::from(other.z_order())) as u16;
@@ -729,7 +734,7 @@ pub struct BackgroundGene {
 }
 
 impl Gene for BackgroundGene {
-    fn mutate(&self, rng: &mut impl Rng, _config: &MutationConfig) -> Self {
+    fn mutate(&self, rng: &mut impl RngExt, _config: &MutationConfig) -> Self {
         if rng.random_bool(0.5) {
             let (oklab, _) = random_oklab_color(rng);
             Self { oklab }
@@ -740,7 +745,7 @@ impl Gene for BackgroundGene {
         }
     }
 
-    fn recombine(&self, other: &Self, _rng: &mut impl Rng) -> Self {
+    fn recombine(&self, other: &Self, _rng: &mut impl RngExt) -> Self {
         // Arithmetic mean in OKlab is the perceptually correct midpoint.
         Self {
             oklab: std::array::from_fn(|i| f32::midpoint(self.oklab[i], other.oklab[i])),
@@ -759,7 +764,7 @@ pub struct BlurGene {
 }
 
 impl Gene for BlurGene {
-    fn mutate(&self, rng: &mut impl Rng, _config: &MutationConfig) -> Self {
+    fn mutate(&self, rng: &mut impl RngExt, _config: &MutationConfig) -> Self {
         let delta = rng.random::<f32>() * 2.0;
         let new_r = if rng.random_bool(0.5) {
             self.radius + delta
@@ -771,7 +776,7 @@ impl Gene for BlurGene {
         Self { radius: new_r }
     }
 
-    fn recombine(&self, other: &Self, _rng: &mut impl Rng) -> Self {
+    fn recombine(&self, other: &Self, _rng: &mut impl RngExt) -> Self {
         Self {
             radius: f32::midpoint(self.radius, other.radius),
         }

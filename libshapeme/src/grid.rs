@@ -10,7 +10,7 @@
 //! re-pins them to the new `±margin` line so the cells always cover the full canvas (blur
 //! hides the seam).  Interior points are clamped inside the margin-extended bounds.
 
-use rand::Rng;
+use rand::RngExt;
 use serde::{Deserialize, Serialize};
 
 use crate::annealing::AnnealingState;
@@ -234,7 +234,12 @@ impl Genome for GridGenome {
         )
     }
 
-    fn mutate(&self, rng: &mut impl Rng, _state: &AnnealingState, config: &MutationConfig) -> Self {
+    fn mutate(
+        &self,
+        rng: &mut impl RngExt,
+        _state: &AnnealingState,
+        config: &MutationConfig,
+    ) -> Self {
         let mut points = self.points.clone();
         let mut colors = self.colors.clone();
         let mut blur = self.blur.clone();
@@ -293,7 +298,7 @@ impl Genome for GridGenome {
         child
     }
 
-    fn recombine(&self, other: &Self, rng: &mut impl Rng) -> Self {
+    fn recombine(&self, other: &Self, rng: &mut impl RngExt) -> Self {
         let (points, colors) = if rng.random_bool(0.5) {
             (self.points.clone(), other.colors.clone())
         } else {

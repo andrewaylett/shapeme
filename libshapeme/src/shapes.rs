@@ -1,9 +1,9 @@
-use rand::Rng;
+use rand::RngExt;
 
 pub(crate) const MINALPHA: u8 = 1;
 pub(crate) const MAXALPHA: u8 = 100;
 
-pub(crate) fn rand_between(rng: &mut impl Rng, min: i32, max: i32) -> i32 {
+pub(crate) fn rand_between(rng: &mut impl RngExt, min: i32, max: i32) -> i32 {
     rng.random_range(min..=max)
 }
 
@@ -15,7 +15,7 @@ pub(crate) fn clamp_coord(v: i16, min: i16, max: i16) -> i16 {
 ///
 /// Sampling directly in `OKlab` produces a perceptually uniform colour distribution,
 /// unlike sampling in sRGB (which is biased by its non-linear gamut shape).
-pub(crate) fn random_oklab_color(rng: &mut impl Rng) -> ([f32; 3], u8) {
+pub(crate) fn random_oklab_color(rng: &mut impl RngExt) -> ([f32; 3], u8) {
     let l = rng.random::<f32>();
     let a = (rng.random::<f32>() * 2.0 - 1.0) * 0.4;
     let b_ch = (rng.random::<f32>() * 2.0 - 1.0) * 0.4;
@@ -27,7 +27,7 @@ pub(crate) fn random_oklab_color(rng: &mut impl Rng) -> ([f32; 3], u8) {
 ///
 /// L gets a tighter scale because it has a narrower perceptually meaningful range
 /// (0→1) and should drift less aggressively than the chromatic a/b channels.
-pub(crate) fn nudge_oklab(rng: &mut impl Rng, lab: [f32; 3]) -> [f32; 3] {
+pub(crate) fn nudge_oklab(rng: &mut impl RngExt, lab: [f32; 3]) -> [f32; 3] {
     let dl = (rng.random::<f32>() * 2.0 - 1.0) * 0.01;
     let da = (rng.random::<f32>() * 2.0 - 1.0) * 0.05;
     let db = (rng.random::<f32>() * 2.0 - 1.0) * 0.05;
@@ -41,7 +41,7 @@ pub(crate) enum ShapeKind {
 }
 
 pub(crate) fn select_shape_type(
-    rng: &mut impl Rng,
+    rng: &mut impl RngExt,
     use_triangles: bool,
     use_circles: bool,
     use_polygons: bool,
