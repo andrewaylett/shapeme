@@ -268,8 +268,7 @@ fn load_binary(path: &Path) -> Result<Option<(StoredConfig, AnnealingState, Chec
 /// texture is destroyed before canvas (renderer), which is correct for SDL2.
 struct SdlCtx {
     event_pump: sdl2::EventPump,
-    _texture_creator: TextureCreator<WindowContext>,
-    texture: Texture,
+    texture: Texture<'static>,
     canvas: Canvas<Window>,
 }
 
@@ -284,7 +283,10 @@ fn init_sdl(width: u32, height: u32) -> Result<SdlCtx> {
         .build()
         .context("SDL2 window")?;
     let canvas = window.into_canvas().build().context("SDL2 canvas")?;
-    let texture_creator = canvas.texture_creator();
+    // The texture borrows its creator. There is only one window per process, so let the creator
+    // live as long as the process does.
+    let texture_creator: &'static TextureCreator<WindowContext> =
+        Box::leak(Box::new(canvas.texture_creator()));
     let texture = texture_creator
         .create_texture_streaming(PixelFormatEnum::RGB24, width, height)
         .context("SDL2 texture")?;
@@ -293,7 +295,6 @@ fn init_sdl(width: u32, height: u32) -> Result<SdlCtx> {
         .map_err(|e| anyhow::anyhow!("SDL2 events: {e}"))?;
     Ok(SdlCtx {
         event_pump,
-        _texture_creator: texture_creator,
         texture,
         canvas,
     })
