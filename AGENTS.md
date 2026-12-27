@@ -25,7 +25,7 @@ The dividing line: _file access in the binary, the library works on state_.
 | `libshapeme::genome`    | `Genome` trait, `ShapeGenome` (fitness/mutate/recombine); replaces the old `ShapeSet`                                               |
 | `libshapeme::render`    | Framebuffer rasterisation, `draw_genes`, `apply_blur`, `compute_diff`, `scale_image`                                                |
 | `libshapeme::annealing` | `AnnealingState` only (mutation logic lives in `ShapeGenome::mutate`)                                                               |
-| `libshapeme::oklab`     | sRGB↔OKlab conversion (`srgb_u8_to_oklab`, `oklab_to_srgb_u8`, bulk variants)                                                      |
+| `libshapeme::oklab`     | sRGB↔OKlab conversion (`srgb_u8_to_oklab`, `oklab_to_srgb_u8`, bulk variants)                                                       |
 | `libshapeme::svg`       | `build_svg(&[ShapeGene], ...)`, `build_svg_from_genome`, `svg_to_data_url` (no file writes)                                         |
 | `shapeme::main`         | CLI (clap `setup`/`process`), SDL2 init and event loop, file I/O, checkpoint I/O                                                    |
 
